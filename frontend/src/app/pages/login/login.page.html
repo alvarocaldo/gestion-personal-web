@@ -1,0 +1,56 @@
+<div class="page-center">
+  <div class="card auth-card">
+    <div class="brand-mark">
+      <span class="brand-dot"></span>
+      <span>Gestión de Personal</span>
+    </div>
+
+    <h1>Iniciar sesión</h1>
+    <p class="auth-subtitle">Accede para administrar la información de empleados.</p>
+
+    @if (errorMessage()) {
+      <div class="alert alert-error">{{ errorMessage() }}</div>
+    }
+
+    <form class="form-stack" (submit)="$event.preventDefault(); submit()" novalidate>
+      <div class="field">
+        <label for="username">Usuario</label>
+        <input
+          id="username"
+          type="text"
+          [formField]="loginForm.username"
+          autocomplete="username"
+          placeholder="Tu usuario"
+          [class.invalid]="loginForm.username().invalid() && loginForm.username().touched()"
+        />
+        @if (loginForm.username().invalid() && loginForm.username().touched()) {
+          <span class="field-error">El usuario es obligatorio.</span>
+        }
+      </div>
+
+      <div class="field">
+        <label for="password">Contraseña</label>
+        <input
+          id="password"
+          type="password"
+          [formField]="loginForm.password"
+          autocomplete="current-password"
+          placeholder="Tu contraseña"
+          [class.invalid]="loginForm.password().invalid() && loginForm.password().touched()"
+        />
+        @if (loginForm.password().invalid() && loginForm.password().touched()) {
+          <span class="field-error">La contraseña es obligatoria.</span>
+        }
+      </div>
+
+      <button class="btn btn-primary btn-block" type="submit" [disabled]="loading()">
+        {{ loading() ? 'Ingresando...' : 'Ingresar' }}
+      </button>
+    </form>
+
+    <p class="auth-footer">
+      ¿No tienes cuenta?
+      <a routerLink="/register">Regístrate</a>
+    </p>
+  </div>
+</div>

@@ -1,0 +1,99 @@
+<div class="page-center">
+  <div class="card auth-card">
+    <div class="brand-mark">
+      <span class="brand-dot"></span>
+      <span>Gestión de Personal</span>
+    </div>
+
+    <h1>Crear cuenta</h1>
+    <p class="auth-subtitle">Registra un usuario para acceder al sistema.</p>
+
+    @if (errorMessage()) {
+      <div class="alert alert-error">{{ errorMessage() }}</div>
+    }
+
+    @if (successMessage()) {
+      <div class="alert alert-success">{{ successMessage() }}</div>
+    }
+
+    <form class="form-stack" (submit)="$event.preventDefault(); submit()" novalidate>
+      <div class="field">
+        <label for="username">Usuario</label>
+        <input
+          id="username"
+          type="text"
+          [formField]="registerForm.username"
+          autocomplete="username"
+          placeholder="Ej. jlopez"
+          [class.invalid]="registerForm.username().invalid() && registerForm.username().touched()"
+        />
+        @if (registerForm.username().invalid() && registerForm.username().touched()) {
+          <span class="field-error">
+            @if (registerForm.username().errors()[0]?.kind === 'required') {
+              Este campo es obligatorio.
+            } @else if (registerForm.username().errors()[0]?.kind === 'minLength') {
+              Debe tener al menos 3 caracteres.
+            } @else {
+              Valor inválido.
+            }
+          </span>
+        }
+      </div>
+
+      <div class="field">
+        <label for="email">Correo electrónico</label>
+        <input
+          id="email"
+          type="email"
+          [formField]="registerForm.email"
+          autocomplete="email"
+          placeholder="usuario@empresa.com"
+          [class.invalid]="registerForm.email().invalid() && registerForm.email().touched()"
+        />
+        @if (registerForm.email().invalid() && registerForm.email().touched()) {
+          <span class="field-error">
+            @if (registerForm.email().errors()[0]?.kind === 'required') {
+              Este campo es obligatorio.
+            } @else if (registerForm.email().errors()[0]?.kind === 'email') {
+              Ingresa un correo electrónico válido.
+            } @else {
+              Valor inválido.
+            }
+          </span>
+        }
+      </div>
+
+      <div class="field">
+        <label for="password">Contraseña</label>
+        <input
+          id="password"
+          type="password"
+          [formField]="registerForm.password"
+          autocomplete="new-password"
+          placeholder="Mínimo 6 caracteres"
+          [class.invalid]="registerForm.password().invalid() && registerForm.password().touched()"
+        />
+        @if (registerForm.password().invalid() && registerForm.password().touched()) {
+          <span class="field-error">
+            @if (registerForm.password().errors()[0]?.kind === 'required') {
+              Este campo es obligatorio.
+            } @else if (registerForm.password().errors()[0]?.kind === 'minLength') {
+              Debe tener al menos 6 caracteres.
+            } @else {
+              Valor inválido.
+            }
+          </span>
+        }
+      </div>
+
+      <button class="btn btn-primary btn-block" type="submit" [disabled]="loading()">
+        {{ loading() ? 'Creando cuenta...' : 'Crear cuenta' }}
+      </button>
+    </form>
+
+    <p class="auth-footer">
+      ¿Ya tienes cuenta?
+      <a routerLink="/login">Inicia sesión</a>
+    </p>
+  </div>
+</div>

@@ -1,0 +1,322 @@
+<div class="page-layout">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="topbar-brand">
+        <span class="brand-dot"></span>
+        <div>
+          <p class="topbar-title">Gestión de Personal</p>
+          <p class="topbar-subtitle">Panel administrativo</p>
+        </div>
+      </div>
+
+      <div class="topbar-user">
+        <div class="user-badge">
+          <span class="user-name">{{ authService.currentUser()?.username || 'Usuario' }}</span>
+          <span class="user-email">{{ authService.currentUser()?.email || '' }}</span>
+        </div>
+        <button type="button" class="btn btn-secondary" (click)="logout()">Cerrar sesión</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="content-wrap">
+    <div class="page-header">
+      <div>
+        <h2>Empleados</h2>
+        <p>Administra el registro de personal, departamentos y cargos.</p>
+      </div>
+      <button type="button" class="btn btn-primary" (click)="openCreateModal()">+ Nuevo empleado</button>
+    </div>
+
+    @if (successMessage()) {
+      <div class="alert alert-success">{{ successMessage() }}</div>
+    }
+
+    @if (errorMessage() && !showModal()) {
+      <div class="alert alert-error">{{ errorMessage() }}</div>
+    }
+
+    <div class="toolbar">
+      <input
+        class="search-input"
+        type="text"
+        placeholder="Buscar por nombre o DNI..."
+        [value]="searchTerm()"
+        (input)="onSearch($any($event.target).value)"
+      />
+      <span class="muted">{{ filteredEmpleados().length }} resultado(s)</span>
+    </div>
+
+    <section class="table-card">
+      @if (loading()) {
+        <div class="loading-row">Cargando empleados...</div>
+      } @else {
+        @if (filteredEmpleados().length === 0) {
+          <div class="empty-state">
+            <h3>No hay empleados para mostrar</h3>
+            <p>Prueba ajustando la búsqueda o crea un nuevo registro.</p>
+          </div>
+        } @else {
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>DNI</th>
+                  <th>Nombres</th>
+                  <th>Apellidos</th>
+                  <th>Email</th>
+                  <th>Teléfono</th>
+                  <th>Departamento</th>
+                  <th>Cargo</th>
+                  <th>Fecha ingreso</th>
+                  <th>Estado</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (empleado of filteredEmpleados(); track empleado.id) {
+                  <tr>
+                    <td>{{ empleado.dni }}</td>
+                    <td>{{ empleado.nombres }}</td>
+                    <td>{{ empleado.apellidos }}</td>
+                    <td>{{ empleado.email }}</td>
+                    <td>{{ empleado.telefono || '—' }}</td>
+                    <td>{{ empleado.departamento_nombre || '—' }}</td>
+                    <td>{{ empleado.cargo_nombre || '—' }}</td>
+                    <td>{{ empleado.fecha_ingreso }}</td>
+                    <td>
+                      <span class="badge" [class.badge-active]="empleado.activo" [class.badge-inactive]="!empleado.activo">
+                        {{ empleado.activo ? 'Activo' : 'Inactivo' }}
+                      </span>
+                    </td>
+                    <td>
+                      <div class="actions-cell">
+                        <button type="button" class="btn btn-secondary btn-sm" (click)="openEditModal(empleado)">Editar</button>
+                        <button type="button" class="btn btn-danger btn-sm" (click)="deleteEmpleado(empleado)">Eliminar</button>
+                      </div>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      }
+    </section>
+  </main>
+
+  @if (showModal()) {
+    <div class="modal-backdrop" (click)="closeModal()">
+      <div class="modal" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <div>
+            <h3>{{ modalTitle }}</h3>
+            <p>Completa los datos del empleado. Los campos marcados son obligatorios.</p>
+          </div>
+          <button type="button" class="icon-btn" (click)="closeModal()" aria-label="Cerrar">×</button>
+        </div>
+
+        <div class="modal-body">
+          @if (errorMessage()) {
+            <div class="alert alert-error">{{ errorMessage() }}</div>
+          }
+
+          <form (submit)="$event.preventDefault(); saveEmpleado()" novalidate>
+            <div class="form-row">
+              <div class="field">
+                <label for="dni">DNI</label>
+                <input
+                  id="dni"
+                  type="text"
+                  [formField]="empleadoForm.dni"
+                  placeholder="12345678"
+                  [class.invalid]="empleadoForm.dni().invalid() && empleadoForm.dni().touched()"
+                />
+                @if (empleadoForm.dni().invalid() && empleadoForm.dni().touched()) {
+                  <span class="field-error">
+                    @if (empleadoForm.dni().errors()[0]?.kind === 'required') {
+                      Este campo es obligatorio.
+                    } @else if (
+                      empleadoForm.dni().errors()[0]?.kind === 'minLength' ||
+                      empleadoForm.dni().errors()[0]?.kind === 'maxLength'
+                    ) {
+                      El DNI debe tener exactamente 8 dígitos.
+                    } @else {
+                      Valor inválido.
+                    }
+                  </span>
+                }
+              </div>
+
+              <div class="field">
+                <label for="fecha_ingreso">Fecha de ingreso</label>
+                <input
+                  id="fecha_ingreso"
+                  type="date"
+                  [formField]="empleadoForm.fecha_ingreso"
+                  [class.invalid]="empleadoForm.fecha_ingreso().invalid() && empleadoForm.fecha_ingreso().touched()"
+                />
+                @if (empleadoForm.fecha_ingreso().invalid() && empleadoForm.fecha_ingreso().touched()) {
+                  <span class="field-error">
+                    @if (empleadoForm.fecha_ingreso().errors()[0]?.kind === 'required') {
+                      Este campo es obligatorio.
+                    } @else {
+                      Valor inválido.
+                    }
+                  </span>
+                }
+              </div>
+            </div>
+
+            <div class="form-row" style="margin-top: 14px;">
+              <div class="field">
+                <label for="nombres">Nombres</label>
+                <input
+                  id="nombres"
+                  type="text"
+                  [formField]="empleadoForm.nombres"
+                  placeholder="Nombres"
+                  [class.invalid]="empleadoForm.nombres().invalid() && empleadoForm.nombres().touched()"
+                />
+                @if (empleadoForm.nombres().invalid() && empleadoForm.nombres().touched()) {
+                  <span class="field-error">
+                    @if (empleadoForm.nombres().errors()[0]?.kind === 'required') {
+                      Este campo es obligatorio.
+                    } @else {
+                      Valor inválido.
+                    }
+                  </span>
+                }
+              </div>
+
+              <div class="field">
+                <label for="apellidos">Apellidos</label>
+                <input
+                  id="apellidos"
+                  type="text"
+                  [formField]="empleadoForm.apellidos"
+                  placeholder="Apellidos"
+                  [class.invalid]="empleadoForm.apellidos().invalid() && empleadoForm.apellidos().touched()"
+                />
+                @if (empleadoForm.apellidos().invalid() && empleadoForm.apellidos().touched()) {
+                  <span class="field-error">
+                    @if (empleadoForm.apellidos().errors()[0]?.kind === 'required') {
+                      Este campo es obligatorio.
+                    } @else {
+                      Valor inválido.
+                    }
+                  </span>
+                }
+              </div>
+            </div>
+
+            <div class="form-row" style="margin-top: 14px;">
+              <div class="field">
+                <label for="email">Correo electrónico</label>
+                <input
+                  id="email"
+                  type="email"
+                  [formField]="empleadoForm.email"
+                  placeholder="correo@empresa.com"
+                  [class.invalid]="empleadoForm.email().invalid() && empleadoForm.email().touched()"
+                />
+                @if (empleadoForm.email().invalid() && empleadoForm.email().touched()) {
+                  <span class="field-error">
+                    @if (empleadoForm.email().errors()[0]?.kind === 'required') {
+                      Este campo es obligatorio.
+                    } @else if (empleadoForm.email().errors()[0]?.kind === 'email') {
+                      Ingresa un correo electrónico válido.
+                    } @else {
+                      Valor inválido.
+                    }
+                  </span>
+                }
+              </div>
+
+              <div class="field">
+                <label for="telefono">Teléfono</label>
+                <input
+                  id="telefono"
+                  type="text"
+                  [formField]="empleadoForm.telefono"
+                  placeholder="999999999"
+                  [class.invalid]="empleadoForm.telefono().invalid() && empleadoForm.telefono().touched()"
+                />
+                @if (empleadoForm.telefono().invalid() && empleadoForm.telefono().touched()) {
+                  <span class="field-error">
+                    @if (empleadoForm.telefono().errors().length > 0) {
+                      Valor inválido.
+                    }
+                  </span>
+                }
+              </div>
+            </div>
+
+            <div class="form-row" style="margin-top: 14px;">
+              <div class="field">
+                <label for="departamento_id">Departamento</label>
+                <select
+                  id="departamento_id"
+                  [formField]="empleadoForm.departamento_id"
+                  [class.invalid]="empleadoForm.departamento_id().invalid() && empleadoForm.departamento_id().touched()"
+                >
+                  <option value="">Selecciona un departamento</option>
+                  @for (departamento of departamentos(); track departamento.id) {
+                    <option [value]="departamento.id.toString()">{{ departamento.nombre }}</option>
+                  }
+                </select>
+                @if (empleadoForm.departamento_id().invalid() && empleadoForm.departamento_id().touched()) {
+                  <span class="field-error">
+                    @if (empleadoForm.departamento_id().errors()[0]?.kind === 'required') {
+                      Este campo es obligatorio.
+                    } @else {
+                      Valor inválido.
+                    }
+                  </span>
+                }
+              </div>
+
+              <div class="field">
+                <label for="cargo_id">Cargo</label>
+                <select
+                  id="cargo_id"
+                  [formField]="empleadoForm.cargo_id"
+                  [class.invalid]="empleadoForm.cargo_id().invalid() && empleadoForm.cargo_id().touched()"
+                >
+                  <option value="">Selecciona un cargo</option>
+                  @for (cargo of cargos(); track cargo.id) {
+                    <option [value]="cargo.id.toString()">{{ cargo.nombre }}</option>
+                  }
+                </select>
+                @if (empleadoForm.cargo_id().invalid() && empleadoForm.cargo_id().touched()) {
+                  <span class="field-error">
+                    @if (empleadoForm.cargo_id().errors()[0]?.kind === 'required') {
+                      Este campo es obligatorio.
+                    } @else {
+                      Valor inválido.
+                    }
+                  </span>
+                }
+              </div>
+            </div>
+
+            <div class="field" style="margin-top: 14px;">
+              <label for="activo">Estado</label>
+              <select id="activo" [formField]="empleadoForm.activo">
+                <option value="true">Activo</option>
+                <option value="false">Inactivo</option>
+              </select>
+            </div>
+
+            <div class="modal-footer">
+              <button type="button" class="btn btn-secondary" (click)="closeModal()" [disabled]="saving()">Cancelar</button>
+              <button type="submit" class="btn btn-primary" [disabled]="saving()">
+                {{ saving() ? 'Guardando...' : (editingEmpleado() ? 'Actualizar empleado' : 'Crear empleado') }}
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  }
+</div>
